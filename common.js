@@ -1,4 +1,4 @@
-const COLS=['#e4572e','#f3a712','#29335c','#669bbc','#a8c686','#9146ff','#db3a34','#2a9d8f'];
+ d.innerHTML=`<div class="tape"></div><img loading="lazy" src="${esc(e.image)}" alt="${esc(e.title||'memory')}"><div class="date">${esc(fmtDate(e.date))}</div>${e.title?`<h3>${esc(e.title)}</h3>`:''}<p>${esc(e.text||'')}</p>${/^https:\/\//.test(e.clip||'')?`<a class="clip" href="${esc(e.clip)}" target="_blank" rel="noopener">▶ Watch clip</a>`:''}`;const COLS=['#e4572e','#f3a712','#29335c','#669bbc','#a8c686','#9146ff','#db3a34','#2a9d8f'];
 function rainbow(t){return [...t].map((ch,i)=>ch===' '?'<span>&nbsp;</span>':`<span style="color:${COLS[i%COLS.length]};transform:rotate(${(i%3-1)*5}deg) translateY(${(i%2)*4}px)">${esc(ch)}</span>`).join('')}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmtDate(d){try{return new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}catch(e){return d}}
