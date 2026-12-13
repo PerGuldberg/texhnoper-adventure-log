@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Adventure Log – editor</title><link rel="stylesheet" href="style.css">
+<style>
+.panel{max-width:720px;margin:30px auto;background:#fffdf7;padding:24px 26px;box-shadow:3px 8px 18px rgba(0,0,0,.3);transform:rotate(-.5deg)}
+.panel h2{font-family:'Permanent Marker',cursive;font-weight:400;margin:0 0 10px;font-size:34px}
+label{display:block;font-size:24px;margin:12px 0 4px}
+input,textarea{width:100%;font-family:'Caveat',cursive;font-size:24px;padding:8px 10px;border:2px dashed #b08b57;background:#fbf4e3;border-radius:6px;color:#3b2a17}
+textarea{min-height:120px}
+.drop{border:3px dashed #b08b57;border-radius:10px;min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:26px;background:#fbf4e3;cursor:pointer;overflow:hidden}
+.drop img{max-width:100%;max-height:360px;display:block}
+.btn{margin-top:16px;font-family:'Permanent Marker',cursive;font-size:24px;border:0;background:#2a9d8f;color:#fff;padding:10px 26px;border-radius:8px;cursor:pointer;box-shadow:2px 4px 8px rgba(0,0,0,.3)}
+.btn.gray{background:#8a6d47}.btn:disabled{opacity:.5}
+.msg{font-size:24px;margin-top:10px;min-height:30px}
+.small{font-size:20px;opacity:.75}
+</style></head><body>
+<header class="cover" style="padding:26px 20px"><h1 class="big" style="font-size:clamp(32px,5vw,56px)"><span id="t1"></span> <span id="t2"></span></h1><div class="lbl">editor ✏️ – <a href="./" style="color:inherit">view site</a></div></header>
+
+<div class="panel" id="login">
+ <h2>🔑 Unlock the editor</h2>
+ <p class="small">Paste your GitHub access token. It stays only in this browser on this device. Without it nobody can add or delete memories.</p>
+ <input id="tok" type="password" placeholder="github_pat_..." autocomplete="off">
+ <button class="btn" onclick="saveTok()">Unlock</button><div class="msg" id="lmsg"></div>
+</div>
+
+<div class="panel" id="editor" style="display:none">
+ <h2>📸 New memory</h2>
+ <label>Screenshot (paste with Ctrl+V, drop, or click)</label>
+ <div class="drop" id="drop">Ctrl+V a screenshot here<br>or click to pick a file</div>
+ <input type="file" id="file" accept="image/*" style="display:none">
+ <label>Date</label><input type="date" id="date">
+ <label>Title</label><input id="title" placeholder="First chess win on stream!">
+ <label>What happened?</label><textarea id="text" placeholder="Chat went crazy when..."></textarea>
+ <button class="btn" id="pub" onclick="publish()">Add to Adventure Log</button>
+ <button class="btn gray" onclick="logout()">Lock editor</button>
+ <div class="msg" id="msg"></div>
+ <p class="small">New memories show up on the public page about 1 minute after you add them.</p>
+</div>
+<main><div class="grid" id="grid"></div></main>
+<div class="zoom" id="zoom" onclick="this.style.display='none'"><img alt=""></div>
+<script src="common.js"></script><script>
+const OWNER='PerGuldberg', REPO='texhnoper-adventure-log', BR='main', API=`https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
+let TOK=localStorage.getItem('al_tok')||'', blob=null, entries=[], esha=null;
+cover();
+const $=id=>document.getElementById(id);
+$('date').value=new Date().toISOString().slice(0,10);
+function H(){return {'Authorization':'Bearer '+TOK,'Accept':'application/vnd.github+json'}}
+async function gh(path,opt={}){const r=await fetch(API+path,{...opt,headers:{...H(),...(opt.headers||{})}});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));return r.json()}
+function b64(str){return btoa(unescape(encodeURIComponent(str)))}
+function unb64(s){return decodeURIComponent(escape(atob(s.replace(/\n/g,''))))}
+async function load(){const f=await gh('entries.json?ref='+BR+'&t='+Date.now());esha=f.sha;entries=JSON.parse(unb64(f.content));render(entries,del)}
+async function saveTok(){TOK=$('tok').value.trim();$('lmsg').textContent='Checking...';
+ try{await load();localStorage.setItem('al_tok',TOK);show()}catch(e){$('lmsg').textContent='That token did not work: '+e.message}}
+function show(){$('login').style.display='none';$('editor').style.display='block'}
+function logout(){localStorage.removeItem('al_tok');location.reload()}
+if(TOK){load().then(show).catch(()=>{$('lmsg').textContent='Saved token stopped working, paste a new one.'})}
+function setImg(f){if(!f||!f.type.startsWith('image/'))return;
+ const im=new Image();im.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  c.toBlob(b=>{blob=b;$('drop').innerHTML='';const p=new Image();p.src=URL.createObjectURL(b);$('drop').appendChild(p)},'image/jpeg',.85)};im.src=URL.createObjectURL(f)}
+document.addEventListener('paste',e=>{for(const it of e.clipboardData.items){if(it.type.startsWith('image/')){setImg(it.getAsFile());e.preventDefault();break}}});
+$('drop').onclick=()=>$('file').click();$('file').onchange=e=>setImg(e.target.files[0]);
+$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();setImg(e.dataTransfer.files[0])};
+function blobB64(b){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(b)})}
+async function putEntries(list,msg){const f=await gh('entries.json?ref='+BR+'&t='+Date.now());
+ await gh('entries.json',{method:'PUT',body:JSON.stringify({message:msg,content:b64(JSON.stringify(list,null,2)+'\n'),sha:f.sha,branch:BR})})}
+async function publish(){
+ if(!blob){$('msg').textContent='Add a screenshot first 📸';return}
+ if(!$('text').value.trim()&&!$('title').value.trim()){$('msg').textContent='Write what happened ✏️';return}
+ $('pub').disabled=true;$('msg').textContent='Uploading...';
+ try{const id=Date.now(), path=`memories/${$('date').value}-${id}.jpg`;
+  await gh(path,{method:'PUT',body:JSON.stringify({message:'Add memory image',content:await blobB64(blob),branch:BR})});
+  await load();
+  const e={id,date:$('date').value,title:$('title').value.trim(),text:$('text').value.trim(),image:path};
+  await putEntries([...entries,e],'Add memory: '+(e.title||e.date));
+  await load();blob=null;$('drop').innerHTML='Ctrl+V a screenshot here<br>or click to pick a file';$('title').value='';$('text').value='';
+  $('msg').textContent='Added! 🎉 Live on the public page in about a minute.';
+ }catch(err){$('msg').textContent='Something went wrong: '+err.message}
+ $('pub').disabled=false}
+async function del(e){if(!confirm('Delete this memory?'))return;
+ try{await load();await putEntries(entries.filter(x=>x.id!==e.id),'Remove memory: '+(e.title||e.date));
+  try{const f=await gh(e.image+'?ref='+BR);await gh(e.image,{method:'DELETE',body:JSON.stringify({message:'Remove memory image',sha:f.sha,branch:BR})})}catch(_){}
+  await load()}catch(err){alert('Could not delete: '+err.message)}}
+</script></body></html>
