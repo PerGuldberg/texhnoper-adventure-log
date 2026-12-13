@@ -1,5 +1,4 @@
- <label>Twitch clip link (optional)</label><input id="clip" placeholder="https://clips.twitch.tv/...">
- <label>What happened?</label><textarea id="text" placeholder="Chat went crazy when..."></textarea>  const e={id,date:$('date').value,title:$('title').value.trim(),text:$('text').value.trim(),image:path,clip:/^https:\/\//.test($('clip').value.trim())?$('clip').value.trim():''};  await load();blob=null;$('drop').innerHTML='Ctrl+V a screenshot here<br>or click to pick a file';$('title').value='';$('text').value='';$('clip').value='';<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Adventure Log – editor</title><link rel="stylesheet" href="style.css">
 <style>
 .panel{max-width:720px;margin:30px auto;background:#fffdf7;padding:24px 26px;box-shadow:3px 8px 18px rgba(0,0,0,.3);transform:rotate(-.5deg)}
@@ -30,6 +29,7 @@ textarea{min-height:120px}
  <input type="file" id="file" accept="image/*" style="display:none">
  <label>Date</label><input type="date" id="date">
  <label>Title</label><input id="title" placeholder="First chess win on stream!">
+ <label>Twitch clip link (optional)</label><input id="clip" placeholder="https://clips.twitch.tv/...">
  <label>What happened?</label><textarea id="text" placeholder="Chat went crazy when..."></textarea>
  <button class="btn" id="pub" onclick="publish()">Add to Adventure Log</button>
  <button class="btn gray" onclick="logout()">Lock editor</button>
@@ -70,9 +70,9 @@ async function publish(){
  try{const id=Date.now(), path=`memories/${$('date').value}-${id}.jpg`;
   await gh(path,{method:'PUT',body:JSON.stringify({message:'Add memory image',content:await blobB64(blob),branch:BR})});
   await load();
-  const e={id,date:$('date').value,title:$('title').value.trim(),text:$('text').value.trim(),image:path};
+  const e={id,date:$('date').value,title:$('title').value.trim(),text:$('text').value.trim(),image:path,clip:/^https:\/\//.test($('clip').value.trim())?$('clip').value.trim():''};
   await putEntries([...entries,e],'Add memory: '+(e.title||e.date));
-  await load();blob=null;$('drop').innerHTML='Ctrl+V a screenshot here<br>or click to pick a file';$('title').value='';$('text').value='';
+  await load();blob=null;$('drop').innerHTML='Ctrl+V a screenshot here<br>or click to pick a file';$('title').value='';$('text').value='';$('clip').value='';
   $('msg').textContent='Added! 🎉 Live on the public page in about a minute.';
  }catch(err){$('msg').textContent='Something went wrong: '+err.message}
  $('pub').disabled=false}
